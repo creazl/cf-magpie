@@ -1,0 +1,9 @@
+node_modules/
+.dev.vars
+.gateway_key
+.admin_key
+.wrangler/
+wrangler.local.toml
+.scratch/
+artifacts/
+docs/

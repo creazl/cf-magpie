@@ -1,0 +1,25 @@
+{
+  "name": "cf-magpie",
+  "version": "0.3.2",
+  "private": true,
+  "type": "module",
+  "description": "Magpie 风格的多协议 AI 网关，运行在 Cloudflare Workers 上",
+  "scripts": {
+    "test": "node --test",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/creazl/cf-magpie.git"
+  },
+  "keywords": [
+    "cloudflare-workers",
+    "ai-gateway",
+    "openai",
+    "anthropic",
+    "gemini",
+    "magpie"
+  ]
+}

@@ -1,0 +1,52 @@
+name = "cf-magpie"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+# 替换为你的 Cloudflare Account ID
+account_id = "YOUR_ACCOUNT_ID"
+workers_dev = true
+
+[observability]
+enabled = true
+
+# admin.html 与前端控制台脚本（*.client.js）作为文本模块打包进 Worker
+[[rules]]
+type = "Text"
+globs = ["**/*.html", "**/*.client.js"]
+
+[[kv_namespaces]]
+binding = "KV"
+id = "YOUR_KV_NAMESPACE_ID"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cf-magpie"
+database_id = "YOUR_D1_DATABASE_ID"
+
+[vars]
+CF_ACCOUNT_ID = "YOUR_ACCOUNT_ID"
+AI_GATEWAY_ID = "magpie"
+DEFAULT_MODEL = "fast"
+# 说明：首次加载时以下 PROVIDERS / ROUTES / GATEWAY_KEYS 会引导写入 KV 的 config，
+# 之后以 KV 里的配置为准（可在 /admin 控制台或 /admin/api/config 修改）。
+PROVIDERS = '''
+[
+  {"id":"workers-ai","protocol":"workers-ai","models":["@cf/qwen/qwen2.5-coder-32b-instruct","@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/qwen/qwen3.8-27b","@cf/meta/llama-4-scout-17b-16e-instruct","@cf/baai/bge-m3","@cf/black-forest-labs/flux-1-schnell","@cf/deepgram/aura-1"],"keyStrategy":"order"},
+  {"id":"openai","protocol":"openai","baseUrl":"https://gateway.ai.cloudflare.com/v1/YOUR_ACCOUNT_ID/magpie/openai","apiKeyEnv":"OPENAI_API_KEY","models":"*","keyStrategy":"order"},
+  {"id":"anthropic","protocol":"anthropic","baseUrl":"https://gateway.ai.cloudflare.com/v1/YOUR_ACCOUNT_ID/magpie/anthropic","apiKeyEnv":"ANTHROPIC_API_KEY","models":"*","keyStrategy":"order"},
+  {"id":"google","protocol":"gemini","baseUrl":"https://gateway.ai.cloudflare.com/v1/YOUR_ACCOUNT_ID/magpie/google-ai-studio","apiKeyEnv":"GEMINI_API_KEY","models":"*","keyStrategy":"order"},
+  {"id":"deepseek","protocol":"openai","baseUrl":"https://gateway.ai.cloudflare.com/v1/YOUR_ACCOUNT_ID/magpie/deepseek","apiKeyEnv":"DEEPSEEK_API_KEY","models":"*","keyStrategy":"order"}
+]
+'''
+
+ROUTES = '''
+{
+  "groups": {
+    "fast": ["workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"],
+    "ab": {"mode": "weighted", "targets": [{"target": "workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct", "weight": 70}, {"target": "workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast", "weight": 30}]},
+    "rr": {"mode": "round_robin", "targets": ["workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct", "workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast"]},
+    "paced": {"mode": "pace", "targets": [{"target": "workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct", "weight": 1}, {"target": "workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast", "weight": 2}]},
+    "auto": {"mode": "smart", "classifier": "workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct", "categories": {"coding": ["workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct"], "chat": ["workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast"], "default": ["workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct"]}}
+  },
+  "aliases": {}
+}
+'''
