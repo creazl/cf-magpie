@@ -151,7 +151,7 @@
     var keys = (p.keys || []).join("\n");
     var modelCount = Array.isArray(p.models)
       ? (p.models.indexOf("*") >= 0 ? "全部模型" : p.models.length + " 模型")
-      : String(p.models || "-");
+      : (p.models === "*" ? "全部模型" : String(p.models || "-"));
     var open = !!P.open[i];
     var tags = Array.isArray(p.tags) ? p.tags : [];
     var tagsHtml = tags.length ? '<div class="prov-tags">' + tags.map(function (t) { return '<span class="pill">' + esc(t) + "</span>"; }).join("") + "</div>" : "";

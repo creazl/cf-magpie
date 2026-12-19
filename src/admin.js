@@ -27,10 +27,10 @@ import {
 } from "./store.js";
 import { getProviderKeys } from "./routing.js";
 import { pluginList, applyPluginUpdate, compatReport, importOfficialPlugins, getPluginEnabled } from "./plugins.js";
-import { discoverGitHub } from "./discover.js";
+import { discoverGitHub, discoverProviders } from "./discover.js";
 import { json, errorJson } from "./util.js";
 
-const VERSION = "0.5.1";
+const VERSION = "0.5.2";
 
 // 3.15 前端文本模块 → /admin/assets/<name>.js
 const CLIENT_MODULES = {
@@ -418,6 +418,19 @@ export async function handleAdmin(request, env, url) {
       if (out.rateLimited) extra.rateLimited = true;
       if (out.hint) extra.hint = out.hint;
       return errorJson(out.error || "GitHub 搜索失败", out.status || 502, "github_error", extra);
+    }
+    return json(out);
+  }
+
+  if (path === "/admin/api/plugins/discover/providers" && method === "GET") {
+    const cfg = await loadConfig(env);
+    if (!getPluginEnabled(cfg, "github-discovery")) return errorJson("GitHub 免费资源发现插件未启用", 403, "plugin_disabled");
+    const out = await discoverProviders(env, url, cfg);
+    if (!out.ok) {
+      const extra = {};
+      if (out.rateLimited) extra.rateLimited = true;
+      if (out.hint) extra.hint = out.hint;
+      return errorJson(out.error || "GitHub 免费供应商提取失败", out.status || 502, "github_error", extra);
     }
     return json(out);
   }
