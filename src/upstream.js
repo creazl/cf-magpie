@@ -7,6 +7,43 @@ function cleanBody(body) {
   return rest;
 }
 
+
+// Workers AI 的多数文本模型只接受字符串 messages[].content；Chatbox / AI SDK 等客户端常发 OpenAI 内容分片数组。
+// 在发给 Workers AI 前把纯文本分片折叠为字符串，并兼容 developer 角色与 max_completion_tokens。
+export function normalizeWorkersAIContent(content) {
+  if (typeof content === "string") return content;
+  if (content == null) return "";
+  if (Array.isArray(content)) {
+    const parts = content.map((part) => {
+      if (typeof part === "string") return part;
+      if (part && typeof part === "object" && typeof part.text === "string") return part.text;
+      return "";
+    });
+    return parts.filter((x) => x !== "").join("\n");
+  }
+  if (typeof content === "object" && typeof content.text === "string") return content.text;
+  return String(content);
+}
+
+export function buildWorkersAIChatPayload(clean, model, stream) {
+  const payload = { ...clean, model, stream };
+  if (Array.isArray(clean.messages)) {
+    payload.messages = clean.messages.map((m) => {
+      if (!m || typeof m !== "object") return m;
+      const next = { ...m };
+      if (next.role === "developer") next.role = "system";
+      next.content = normalizeWorkersAIContent(next.content);
+      return next;
+    });
+  }
+  if (payload.max_completion_tokens != null) {
+    if (payload.max_tokens == null) payload.max_tokens = payload.max_completion_tokens;
+    delete payload.max_completion_tokens;
+  }
+  if (stream) payload.stream_options = { include_usage: true };
+  return payload;
+}
+
 export function buildUpstream(provider, model, body, stream, cfg, keyValue) {
   const base = (provider.baseUrl || "").replace(/\/+$/, "");
   const extraHeaders = { ...(provider.headers || {}), ...(body.__upstreamHeaders || {}) };
@@ -37,8 +74,7 @@ export function buildUpstream(provider, model, body, stream, cfg, keyValue) {
 
   if (provider.protocol === "workers-ai") {
     const url = base || `https://api.cloudflare.com/client/v4/accounts/${cfg.accountId}/ai/v1/chat/completions`;
-    const payload = { ...clean, model, stream };
-    if (stream) payload.stream_options = { include_usage: true };
+    const payload = buildWorkersAIChatPayload(clean, model, stream);
     return {
       url,
       headers: {

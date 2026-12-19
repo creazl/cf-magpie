@@ -30,7 +30,7 @@ import { pluginList, applyPluginUpdate, compatReport, importOfficialPlugins, get
 import { discoverGitHub } from "./discover.js";
 import { json, errorJson } from "./util.js";
 
-const VERSION = "0.4.0";
+const VERSION = "0.4.1";
 
 // 3.15 前端文本模块 → /admin/assets/<name>.js
 const CLIENT_MODULES = {

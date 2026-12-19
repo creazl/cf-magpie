@@ -1,4 +1,4 @@
-# cf-magpie (v0.4.0)
+# cf-magpie (v0.4.1)
 
 用 Cloudflare Worker 复刻 Magpie 的「云端 AI 网关」：一个地址同时提供 OpenAI Chat、OpenAI Responses、Anthropic Messages、Google Gemini 四种聊天协议、OpenAI 多模态端点与 Ollama 兼容端点；后端可接 Workers AI 或自带 API Key 的多家模型，并带多 Key 池、路由组（回退 / 加权 / 轮询 / 节奏 / 智能）、中间件、密钥分级限额、用量统计与路由追踪。
 
@@ -71,7 +71,7 @@
 ## 开发与部署
 
 ```bash
-# 单测（协议转换 / 流式解析 / 路由 / 插件兼容 / GitHub 发现，共 31 项）
+# 单测（协议转换 / 流式解析 / 路由 / 插件兼容 / GitHub 发现，共 34 项）
 node --test
 
 # 1) 创建资源并替换 wrangler.toml 里的占位符（account_id / KV id / D1 database_id）
