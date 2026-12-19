@@ -7,3 +7,4 @@ wrangler.local.toml
 .scratch/
 artifacts/
 docs/
+.iphone_key
