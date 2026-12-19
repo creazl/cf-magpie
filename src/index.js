@@ -39,7 +39,7 @@ import {
   canonicalToResponsesStream,
 } from "./stream.js";
 
-const VERSION = "0.3.2";
+const VERSION = "0.4.0";
 const KEY_ROTATE_FAILURE = new Set([401, 403, 408, 429, 500, 502, 503, 504, 529]);
 
 export default {

@@ -26,10 +26,11 @@ import {
   deleteArtifact,
 } from "./store.js";
 import { getProviderKeys } from "./routing.js";
-import { pluginList, applyPluginUpdate, compatReport, importOfficialPlugins } from "./plugins.js";
+import { pluginList, applyPluginUpdate, compatReport, importOfficialPlugins, getPluginEnabled } from "./plugins.js";
+import { discoverGitHub } from "./discover.js";
 import { json, errorJson } from "./util.js";
 
-const VERSION = "0.3.2";
+const VERSION = "0.4.0";
 
 // 3.15 前端文本模块 → /admin/assets/<name>.js
 const CLIENT_MODULES = {
@@ -100,7 +101,7 @@ export async function handleAdmin(request, env, url) {
     const rec = {
       id: "k-" + randHex(6),
       name: String(body.name || "key").slice(0, 64),
-      key: "magpie-" + randHex(12),
+      key: "sk-" + randHex(24),
       models: Array.isArray(body.models) && body.models.length ? body.models.map((m) => String(m).trim()).filter(Boolean) : ["*"],
       enabled: true,
       createdAt: new Date().toISOString(),
@@ -131,7 +132,7 @@ export async function handleAdmin(request, env, url) {
     const cfg = await loadConfig(env);
     const rec = cfg.keys.find((k) => k.id === id);
     if (!rec) return errorJson("key not found", 404, "not_found");
-    rec.key = "magpie-" + randHex(12);
+    rec.key = "sk-" + randHex(24);
     rec.rotatedAt = new Date().toISOString();
     await saveConfig(env, cfg);
     return json({ ok: true, key: rec, config: cfg });
@@ -404,6 +405,19 @@ export async function handleAdmin(request, env, url) {
   if (path === "/admin/api/plugins/compat" && method === "GET") {
     const cfg = await loadConfig(env);
     return json(compatReport(cfg));
+  }
+
+  if (path === "/admin/api/plugins/discover" && method === "GET") {
+    const cfg = await loadConfig(env);
+    if (!getPluginEnabled(cfg, "github-discovery")) return errorJson("GitHub 免费资源发现插件未启用", 403, "plugin_disabled");
+    const out = await discoverGitHub(env, url);
+    if (!out.ok) {
+      const extra = {};
+      if (out.rateLimited) extra.rateLimited = true;
+      if (out.hint) extra.hint = out.hint;
+      return errorJson(out.error || "GitHub 搜索失败", out.status || 502, "github_error", extra);
+    }
+    return json(out);
   }
 
   if (path === "/admin/api/plugins/compat/import" && method === "POST") {

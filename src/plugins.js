@@ -99,6 +99,19 @@ export const PLUGIN_CATALOG = [
     available: false,
     configurable: false,
   },
+  {
+    id: "github-discovery",
+    officialId: null,
+    name: "GitHub 免费资源发现",
+    category: "生态",
+    description: "自动通过 GitHub 搜索免费 AI API、OpenAI 兼容网关与跨应用 AI 插件/扩展。",
+    version: "1.0.0",
+    source: "builtin",
+    compat: "full",
+    compatNote: "GitHub 公共仓库搜索；结果只做索引展示，未验证可用性、额度与合规性。",
+    available: true,
+    configurable: false,
+  },
 ];
 
 // 官方 yetone/magpie plugins/* 内置插件 ID（Manifest.API = "^1"）
@@ -145,6 +158,8 @@ export function getPluginEnabled(cfg, id) {
       return cfg?.plugins?.["rate-limit"]?.enabled === true;
     case "cache-hint":
       return false;
+    case "github-discovery":
+      return cfg?.plugins?.["github-discovery"]?.enabled !== false;
     default:
       return false;
   }

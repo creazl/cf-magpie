@@ -130,6 +130,31 @@
   .plugin-cfg input[type=number],.plugin-cfg input[type=text],.plugin-cfg select{height:28px;padding:4px 8px;font-size:12px}
   .plugin-cfg .btn{height:28px;flex:none}
   .plugin-check{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fg-2);flex:1 1 100%}
+  .plugin-card.wide{grid-column:1/-1}
+  .discover-panel{margin-top:14px}
+  .discover-panel .panel-head .sub{flex:1 1 260px;min-width:0}
+  .discover-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
+  .disc-tab{height:26px;padding:0 11px;border-radius:999px;font-size:11.5px;font-weight:600;color:var(--muted);background:var(--pill);transition:all .13s var(--ease)}
+  .disc-tab:hover{color:var(--fg)}
+  .disc-tab.on{background:var(--accent-soft);color:var(--accent)}
+  .discover-search{display:flex;gap:8px;margin:8px 0 10px}
+  .discover-search input{flex:1;min-width:0;height:30px;padding:4px 10px;font-size:12px}
+  .discover-search .btn{height:30px;flex:none}
+  .discover-summary{font-size:11.5px;color:var(--muted);margin:2px 0 9px;line-height:1.6;overflow-wrap:anywhere}
+  .discover-summary code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;color:var(--fg-2)}
+  .discover-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .discover-card{border:.5px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--card-2);display:flex;flex-direction:column;gap:6px;min-width:0}
+  .discover-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+  .discover-head a{color:var(--fg);text-decoration:none;font-size:12.5px;overflow-wrap:anywhere}
+  .discover-head a:hover{color:var(--accent)}
+  .discover-desc{font-size:11.5px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
+  .discover-meta{font-size:10.5px;line-height:1.5;color:var(--faint)}
+  .discover-topics{display:flex;gap:5px;flex-wrap:wrap}
+  .discover-topics .pill{font-size:10px}
+  .discover-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:3px}
+  .discover-actions .btn{height:26px;font-size:11px;text-decoration:none}
+  .discover-disclaimer{font-size:10.5px;line-height:1.55;color:var(--faint);margin-top:10px}
+  .discover-error{color:var(--red)}
   .compat-panel .panel-head{flex-wrap:wrap;row-gap:6px}
   .compat-panel .panel-head .sub{flex:1 1 240px;min-width:0}
   .compat-summary{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
@@ -364,6 +389,7 @@
   @media(max-width:1080px){
     .plugin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
     .compat-list{grid-template-columns:1fr}
+    .discover-grid{grid-template-columns:1fr}
   }
   @media(max-width:1180px){
     .content{padding:18px 20px 48px}
@@ -399,6 +425,9 @@
     .kpi .v{font-size:18px}
     .card-grid{grid-template-columns:1fr}
     .plugin-grid{grid-template-columns:1fr}
+    .discover-search{flex-wrap:wrap}
+    .discover-search input{flex:1 1 100%}
+    .discover-search .btn{width:100%}
     .compat-panel .panel-head .right{margin-left:0}
     .compat-item{flex-wrap:wrap}
     .compat-side{flex-direction:row;align-items:center;text-align:left}

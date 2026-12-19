@@ -23,10 +23,11 @@ function makeCfg(extra = {}) {
   });
 }
 
-test("插件目录：包含 6 个内置项与官方兼容元数据", () => {
+test("插件目录：包含 7 个内置项与官方兼容元数据", () => {
   const cfg = makeCfg();
   const list = pluginList(cfg);
-  assert.equal(list.length, 6);
+  assert.equal(list.length, 7);
+  assert.equal(list.find((p) => p.id === "github-discovery").enabled, true);
   assert.equal(list.find((p) => p.id === "rate-limit").officialId, "budget");
   assert.equal(list.find((p) => p.id === "cache-hint").available, false);
   assert.equal(list.find((p) => p.id === "middleware").compat, "full");

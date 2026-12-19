@@ -579,7 +579,14 @@
    * plugins —— 插件卡片 + 中间件规则编辑（§5.3 / §3.12）
    * ===================================================================== */
 
-  var plg = { list: [], compat: null, showCompat: false, showImport: false, importText: "" };
+  var plg = {
+    list: [],
+    compat: null,
+    showCompat: false,
+    showImport: false,
+    importText: "",
+    discover: { preset: "free-api", q: "", presets: [], loading: false, data: null, error: "" },
+  };
 
   function loadPlugins() {
     var ready = MPA.state.cfg ? Promise.resolve(MPA.state.cfg) : MPA.refreshConfig();
@@ -592,7 +599,38 @@
         plg.compat = res[1] || null;
       })
       .catch(function (e) { plg.list = []; plg.compat = null; MPA.toast(e.message, true); })
-      .then(renderPlugins);
+      .then(function () {
+        renderPlugins();
+        if (discoverEnabled() && !plg.discover.data && !plg.discover.loading) loadDiscover(false);
+      });
+  }
+
+  function discoverEnabled() {
+    var entry = (plg.list || []).filter(function (p) { return p.id === "github-discovery"; })[0];
+    return !!(entry && entry.enabled);
+  }
+
+  function loadDiscover(force) {
+    var d = plg.discover;
+    if (d.loading) return Promise.resolve();
+    d.loading = true;
+    d.error = "";
+    var params = "preset=" + encodeURIComponent(d.preset);
+    if (d.q) params += "&q=" + encodeURIComponent(d.q);
+    if (force) params += "&refresh=1";
+    renderPlugins();
+    return MPA.api("/admin/api/plugins/discover?" + params)
+      .then(function (res) {
+        d.data = res;
+        d.presets = res.presets || d.presets || [];
+        d.loading = false;
+        renderPlugins();
+      })
+      .catch(function (e) {
+        d.loading = false;
+        d.error = (e && e.message) || "GitHub 搜索失败";
+        renderPlugins();
+      });
   }
 
   function togglePlugin(id, enabled) {
@@ -662,7 +700,8 @@
   function renderPluginCard(p) {
     var catCls = p.category === "安全" ? "red" : p.category === "观测" ? "green" : p.category === "性能" ? "amber" : "accent";
     var avail = p.available !== false;
-    return '<div class="card plugin-card" data-id="' + MPA.esc(p.id) + '">' +
+    var wideCls = p.id === "github-discovery" ? " wide" : "";
+    return '<div class="card plugin-card' + wideCls + '" data-id="' + MPA.esc(p.id) + '">' +
       '<div class="rule-head">' +
         "<b>" + MPA.esc(p.name) + "</b>" +
         pill(p.category || "扩展", catCls) +
@@ -674,8 +713,8 @@
       '<div class="rule-line plugin-desc">' + MPA.esc(p.description || "") + "</div>" +
       (p.compatNote && p.compat !== "full" ? '<div class="plugin-note">' + MPA.esc(p.compatNote) + "</div>" : "") +
       '<div class="plugin-meta">' +
-        (p.officialId ? "<span>官方 ID <code>" + MPA.esc(p.officialId) + "</code></span>" : "<span>云端内置</span>") +
-        (avail ? pill(compatLabel(p.compat), compatClass(p.compat)) : pill("预留", "")) +
+        (p.officialId ? "<span>官方 ID <code>" + MPA.esc(p.officialId) + "</code></span>" : (p.id === "github-discovery" ? "<span>GitHub API · 结果未验证</span>" : "<span>云端内置</span>")) +
+        (p.officialId ? (avail ? pill(compatLabel(p.compat), compatClass(p.compat)) : pill("预留", "")) : (avail ? "" : pill("预留", ""))) +
       "</div>" +
       (p.configurable && p.schema ? renderSchemaFields(p) : "") +
     "</div>";
@@ -762,6 +801,70 @@
     MPA.toast("已导出兼容配置");
   }
 
+  function renderDiscoverResults(data) {
+    if (!data) return "";
+    var items = data.results || [];
+    if (!items.length) return '<div class="empty">没有找到匹配仓库，试试更换预设或关键词。</div>';
+    var cards = items.map(function (r) {
+      var topics = (r.topics || []).map(function (t) { return '<span class="pill mono">' + MPA.esc(t) + "</span>"; }).join("");
+      var meta = [
+        "★ " + MPA.fmtNum(r.stars),
+        r.language ? MPA.esc(r.language) : "",
+        r.license ? MPA.esc(r.license) : "未标注协议",
+        r.updatedAt ? "更新 " + MPA.esc(MPA.fmtDate(new Date(r.updatedAt).getTime())) : "",
+      ].filter(Boolean).join(" · ");
+      return '<div class="discover-card">' +
+        '<div class="discover-head">' +
+          '<a href="' + MPA.esc(r.url) + '" target="_blank" rel="noopener noreferrer"><b>' + MPA.esc(r.fullName) + "</b></a>" +
+          (r.freeHint ? pill("免费线索", "green") : "") +
+          (r.archived ? pill("已归档", "amber") : "") +
+        "</div>" +
+        '<div class="discover-desc">' + MPA.esc(r.description || "暂无描述") + "</div>" +
+        '<div class="discover-meta">' + meta + "</div>" +
+        (topics ? '<div class="discover-topics">' + topics + "</div>" : "") +
+        '<div class="discover-actions">' +
+          '<a class="btn ghost sm" href="' + MPA.esc(r.url) + '" target="_blank" rel="noopener noreferrer">打开仓库</a>' +
+          (r.homepage ? '<a class="btn ghost sm" href="' + MPA.esc(r.homepage) + '" target="_blank" rel="noopener noreferrer">主页</a>' : "") +
+          '<button class="btn ghost sm disc-copy" data-copy-url="' + MPA.esc(r.url) + '">复制链接</button>' +
+        "</div>" +
+      "</div>";
+    }).join("");
+    var metaLine = "共 " + MPA.fmtNum(data.total) + " 个结果 · 当前展示 " + items.length + " 个" +
+      (data.cached ? ' · <span class="pill">缓存</span>' : "") +
+      (data.hasToken ? "" : " · 未配置 GITHUB_TOKEN") +
+      ' · 查询 <code>' + MPA.esc(data.query || "") + "</code>";
+    return '<div class="discover-summary">' + metaLine + "</div>" +
+      '<div class="discover-grid">' + cards + "</div>" +
+      '<div class="discover-disclaimer">以上结果来自 GitHub 公共仓库搜索索引，未验证 API 可用性、免费额度、许可或合规性；接入前请阅读仓库说明并自行承担风险。</div>';
+  }
+
+  function renderDiscoverPanel() {
+    if (!discoverEnabled()) return "";
+    var d = plg.discover;
+    var presets = (d.presets && d.presets.length ? d.presets : (d.data && d.data.presets) || []);
+    var tabs = presets.map(function (p) {
+      return '<button class="disc-tab' + (d.preset === p.id && !d.q ? " on" : "") + '" data-preset="' + MPA.esc(p.id) + '" title="' + MPA.esc(p.description || "") + '">' + MPA.esc(p.label) + "</button>";
+    }).join("");
+    var body = "";
+    if (d.loading) body = '<div class="empty">正在通过 GitHub 搜索…</div>';
+    else if (d.error) body = '<div class="empty discover-error">' + MPA.esc(d.error) + '</div><div class="discover-actions" style="justify-content:center"><button class="btn ghost sm" id="disc-retry">重试</button></div>';
+    else body = renderDiscoverResults(d.data);
+    return '<div class="panel discover-panel" id="plg-discover">' +
+      '<div class="panel-head">' +
+        "<h2>GitHub 免费资源发现</h2>" +
+        '<span class="pill accent">自动搜索</span>' +
+        '<span class="sub">搜索免费 AI API 与跨应用 AI 插件/扩展；不限于 Magpie 官方生态</span>' +
+        '<div class="right"><button class="btn ghost sm" id="disc-refresh"' + (d.loading ? " disabled" : "") + ">" + (d.loading ? "搜索中…" : "刷新") + "</button></div>" +
+      "</div>" +
+      '<div class="discover-tabs">' + tabs + "</div>" +
+      '<div class="discover-search">' +
+        '<input id="disc-q" value="' + MPA.esc(d.q) + '" placeholder="自定义 GitHub 搜索词，例如 free api / topic:mcp-server" />' +
+        '<button class="btn primary sm" id="disc-search">搜索 GitHub</button>' +
+      "</div>" +
+      body +
+    "</div>";
+  }
+
   function renderPlugins() {
     var el = byId("view-plugins");
     if (!el) return;
@@ -776,6 +879,7 @@
       '<div class="card-grid plugin-grid" id="plg-grid">' +
         (plg.list.length ? plg.list.map(renderPluginCard).join("") : '<div class="panel"><div class="empty">暂无插件</div></div>') +
       "</div>" +
+      renderDiscoverPanel() +
       '<div class="panel">' +
         '<div class="panel-head">' +
           "<h2>中间件规则</h2>" +
@@ -810,6 +914,32 @@
       var cfgBtn = $('[data-act="cfg"]', card);
       if (cfgBtn) cfgBtn.addEventListener("click", function () { savePluginConfig(card, id); });
     });
+
+    var disc = $("#plg-discover", el);
+    if (disc) {
+      var refreshBtn = $("#disc-refresh", disc);
+      if (refreshBtn) refreshBtn.addEventListener("click", function () { loadDiscover(true); });
+      var retryBtn = $("#disc-retry", disc);
+      if (retryBtn) retryBtn.addEventListener("click", function () { loadDiscover(false); });
+      var searchBtn = $("#disc-search", disc);
+      var qInput = $("#disc-q", disc);
+      var doSearch = function () {
+        plg.discover.q = qInput ? qInput.value.trim() : "";
+        loadDiscover(false);
+      };
+      if (searchBtn) searchBtn.addEventListener("click", doSearch);
+      if (qInput) qInput.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); doSearch(); } });
+      Array.prototype.forEach.call(disc.querySelectorAll(".disc-tab"), function (tab) {
+        tab.addEventListener("click", function () {
+          plg.discover.preset = tab.dataset.preset;
+          plg.discover.q = "";
+          loadDiscover(false);
+        });
+      });
+      Array.prototype.forEach.call(disc.querySelectorAll(".disc-copy"), function (btn) {
+        btn.addEventListener("click", function () { MPA.copyText(btn.getAttribute("data-copy-url") || "", "仓库链接"); });
+      });
+    }
   }
 
   MPA.registerView("plugins", { show: loadPlugins });

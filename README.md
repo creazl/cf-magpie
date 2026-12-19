@@ -1,10 +1,10 @@
-# cf-magpie (v0.3.2)
+# cf-magpie (v0.4.0)
 
 用 Cloudflare Worker 复刻 Magpie 的「云端 AI 网关」：一个地址同时提供 OpenAI Chat、OpenAI Responses、Anthropic Messages、Google Gemini 四种聊天协议、OpenAI 多模态端点与 Ollama 兼容端点；后端可接 Workers AI 或自带 API Key 的多家模型，并带多 Key 池、路由组（回退 / 加权 / 轮询 / 节奏 / 智能）、中间件、密钥分级限额、用量统计与路由追踪。
 
 - Worker 名：`cf-magpie`
 - 部署形态：Cloudflare Workers + KV + D1（可选 Cloudflare AI Gateway）
-- 管理面板：`https://<你的 Worker 域名>/admin`（输入 `ADMIN_KEY` 登录），对齐官方 Magpie 信息架构：左侧导航「使用：Agent / 会话 / 资源库 / Artifacts」「模型：供应商 / 路由 / 路由组 / 网关」「观测：用量（概览 / 请求 / 会话 / 上下文）/ 脱敏」「扩展：插件」「设置：常规 / 额度 / 网络与共享 / 模型 / 隐私 / 可观测性 / 同步与备份 / 关于」。概览含额度卡 + Token / 缓存读取 / 推理 / 调用次数 / 费用 KPI + 趋势 + AGENT/模型排行；请求页支持状态 / 密钥 / Agent / 搜索筛选、KPI、多指标图、模型速度、90 天热力图与 CSV 导出；供应商为紧凑列表行（行内展开编辑）；路由为按天切换的 SVG 实时流向图；路由组为卡片 + 启用开关；网关含运行状态、局域网共享、接入地址、模型清单与密钥管理；脱敏支持规则 CRUD 与在线测试；插件可启停并编辑中间件规则；设置支持额度、上下文窗口、隐私/可观测性策略、配置导出导入与完整配置 JSON；支持深色模式。
+- 管理面板：`https://<你的 Worker 域名>/admin`（输入 `ADMIN_KEY` 登录），对齐官方 Magpie 信息架构：左侧导航「使用：Agent / 会话 / 资源库 / Artifacts」「模型：供应商 / 路由 / 路由组 / 网关」「观测：用量（概览 / 请求 / 会话 / 上下文）/ 脱敏」「扩展：插件」「设置：常规 / 额度 / 网络与共享 / 模型 / 隐私 / 可观测性 / 同步与备份 / 关于」。概览含额度卡 + Token / 缓存读取 / 推理 / 调用次数 / 费用 KPI + 趋势 + AGENT/模型排行；请求页支持状态 / 密钥 / Agent / 搜索筛选、KPI、多指标图、模型速度、90 天热力图与 CSV 导出；供应商为紧凑列表行（行内展开编辑）；路由为按天切换的 SVG 实时流向图；路由组为卡片 + 启用开关；网关含运行状态、局域网共享、接入地址、模型清单与密钥管理；脱敏支持规则 CRUD 与在线测试；插件可启停、编辑中间件规则，并内置「GitHub 免费资源发现」插件自动搜索免费 AI API 与跨应用 AI 插件；设置支持额度、上下文窗口、隐私/可观测性策略、配置导出导入与完整配置 JSON；支持深色模式。
 - 绑定：KV `KV`（配置，key = `config`）、D1 `DB`（`usage` / `route_events` / `counters`）
 - 本地密钥文件：`.gateway_key`、`.admin_key`、`.dev.vars` 均已加入 `.gitignore`，请勿提交真实密钥
 
@@ -35,6 +35,7 @@
 | GET | `/admin/api/gateway/status` | 网关运行状态、接入地址、模型清单、局域网共享信息 |
 | GET/PUT | `/admin/api/settings`、`/admin/api/redaction`、`/admin/api/plugins` | 设置分节保存、脱敏规则与测试（`POST /admin/api/redaction/test`）、插件启停与 schema 校验 |
 | GET | `/admin/api/plugins/compat` | 官方 Magpie 内置插件（14 个、Host API `^1`）兼容映射清单、统计与 `plugins.yml` 等价导出 JSON |
+| GET | `/admin/api/plugins/discover` | GitHub 免费资源发现（预设 `free-api` / `gateway` / `ai-plugin` / `client-ext` / `mcp`，或自定义 `q`；结果缓存 30 分钟） |
 | POST | `/admin/api/plugins/compat/import` | 导入官方 `plugins.yml` 的 JSON 等价结构（`{ preset, plugins: [...] }`、单 manifest 或数组），未知/不支持/API 不兼容项返回跳过原因 |
 | GET/POST/PUT/DELETE | `/admin/api/resources`、`/admin/api/artifacts` | 资源库与 Artifacts（配置/用量快照） |
 | GET | `/admin/assets/{core,usage,models,workspace,settings}.js` | 控制台前端脚本（文本模块，`src/client/*.client.js`） |
@@ -70,7 +71,7 @@
 ## 开发与部署
 
 ```bash
-# 单测（协议转换 / 流式解析 / 路由 / 插件兼容，共 26 项）
+# 单测（协议转换 / 流式解析 / 路由 / 插件兼容 / GitHub 发现，共 31 项）
 node --test
 
 # 1) 创建资源并替换 wrangler.toml 里的占位符（account_id / KV id / D1 database_id）
@@ -80,6 +81,7 @@ npx wrangler d1 create cf-magpie
 npx wrangler secret put ADMIN_KEY
 npx wrangler secret put GATEWAY_KEYS
 npx wrangler secret put CF_API_TOKEN    # 可选：Workers AI 调用
+npx wrangler secret put GITHUB_TOKEN    # 可选：GitHub 公共搜索限额提升（只读 PAT 即可）
 # 3) 部署
 npx wrangler deploy
 ```
@@ -88,7 +90,7 @@ npx wrangler deploy
 
 安全约定：`ADMIN_KEY` 只用于登录管理后台，必须与任何网关 API Key（`GATEWAY_KEYS` 或配置里的 `keys[]`）不同；网关 API Key 采用 OpenAI 通用格式 `sk-...`，可在 `/admin` → 网关页新建、编辑、轮换或删除。
 
-Secret：`ADMIN_KEY`、`GATEWAY_KEYS`（引导默认密钥）、`CF_API_TOKEN`（Workers AI 调用）。模型全部走 Workers AI 内置 Key，无需额外第三方 Key；要接 OpenAI/Anthropic 等，在配置里给对应提供商填 `keys` 或设置 `apiKeyEnv` 指向的 secret 即可。
+Secret：`ADMIN_KEY`、`GATEWAY_KEYS`（引导默认密钥）、`CF_API_TOKEN`（Workers AI 调用）、`GITHUB_TOKEN`（可选，GitHub 搜索限流提升）。模型全部走 Workers AI 内置 Key，无需额外第三方 Key；要接 OpenAI/Anthropic 等，在配置里给对应提供商填 `keys` 或设置 `apiKeyEnv` 指向的 secret 即可。
 
 ## 已验证（2026-12-17）
 
