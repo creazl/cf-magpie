@@ -30,22 +30,26 @@ DEFAULT_MODEL = "fast"
 # 之后以 KV 里的配置为准（可在 /admin 控制台或 /admin/api/config 修改）。
 PROVIDERS = '''
 [
-  {"id":"workers-ai","protocol":"workers-ai","models":["@cf/qwen/qwen2.5-coder-32b-instruct","@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/qwen/qwen3.8-27b","@cf/meta/llama-4-scout-17b-16e-instruct","@cf/baai/bge-m3","@cf/black-forest-labs/flux-1-schnell","@cf/deepgram/aura-1"],"keyStrategy":"order"},
+  {"id":"workers-ai","protocol":"workers-ai","models":["@cf/qwen/qwen2.5-coder-32b-instruct","@cf/qwen/qwen3.8-27b","@cf/meta/llama-4-scout-17b-16e-instruct","@cf/baai/bge-m3","@cf/black-forest-labs/flux-1-schnell","@cf/deepgram/aura-1"],"keyStrategy":"order"},
   {"id":"openai","protocol":"openai","baseUrl":"https://gateway.ai.cloudflare.com/v1/YOUR_ACCOUNT_ID/magpie/openai","apiKeyEnv":"OPENAI_API_KEY","models":"*","keyStrategy":"order"},
   {"id":"anthropic","protocol":"anthropic","baseUrl":"https://gateway.ai.cloudflare.com/v1/YOUR_ACCOUNT_ID/magpie/anthropic","apiKeyEnv":"ANTHROPIC_API_KEY","models":"*","keyStrategy":"order"},
   {"id":"google","protocol":"gemini","baseUrl":"https://gateway.ai.cloudflare.com/v1/YOUR_ACCOUNT_ID/magpie/google-ai-studio","apiKeyEnv":"GEMINI_API_KEY","models":"*","keyStrategy":"order"},
-  {"id":"deepseek","protocol":"openai","baseUrl":"https://gateway.ai.cloudflare.com/v1/YOUR_ACCOUNT_ID/magpie/deepseek","apiKeyEnv":"DEEPSEEK_API_KEY","models":"*","keyStrategy":"order"}
+  {"id":"deepseek","protocol":"openai","baseUrl":"https://gateway.ai.cloudflare.com/v1/YOUR_ACCOUNT_ID/magpie/deepseek","apiKeyEnv":"DEEPSEEK_API_KEY","models":"*","keyStrategy":"order"},
+  {"id":"pollinations","protocol":"openai","baseUrl":"https://text.pollinations.ai/openai","models":["openai-fast"],"keys":[],"keyless":true,"keyStrategy":"order"}
 ]
 '''
 
 ROUTES = '''
 {
   "groups": {
-    "fast": ["workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"],
-    "ab": {"mode": "weighted", "targets": [{"target": "workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct", "weight": 70}, {"target": "workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast", "weight": 30}]},
-    "rr": {"mode": "round_robin", "targets": ["workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct", "workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast"]},
-    "paced": {"mode": "pace", "targets": [{"target": "workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct", "weight": 1}, {"target": "workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast", "weight": 2}]},
-    "auto": {"mode": "smart", "classifier": "workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct", "categories": {"coding": ["workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct"], "chat": ["workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast"], "default": ["workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct"]}}
+    "fast": ["workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct", "workers-ai/@cf/meta/llama-4-scout-17b-16e-instruct", "pollinations/openai-fast"],
+    "ab": {"mode": "weighted", "targets": [{"target": "workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct", "weight": 70}, {"target": "workers-ai/@cf/meta/llama-4-scout-17b-16e-instruct", "weight": 30}]},
+    "rr": {"mode": "round_robin", "targets": ["workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct", "workers-ai/@cf/meta/llama-4-scout-17b-16e-instruct"]},
+    "paced": {"mode": "pace", "targets": [{"target": "workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct", "weight": 1}, {"target": "workers-ai/@cf/meta/llama-4-scout-17b-16e-instruct", "weight": 2}]},
+    "auto": {"mode": "smart", "classifier": "workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct", "categories": {"coding": ["workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct"], "chat": ["workers-ai/@cf/meta/llama-4-scout-17b-16e-instruct"], "default": ["workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct"]}},
+    "free": ["workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct", "workers-ai/@cf/meta/llama-4-scout-17b-16e-instruct", "pollinations/openai-fast"],
+    "chat": ["workers-ai/@cf/meta/llama-4-scout-17b-16e-instruct", "workers-ai/@cf/qwen/qwen3.8-27b", "pollinations/openai-fast"],
+    "coder": ["workers-ai/@cf/qwen/qwen2.5-coder-32b-instruct", "pollinations/openai-fast"]
   },
   "aliases": {}
 }
