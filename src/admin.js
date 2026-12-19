@@ -30,7 +30,7 @@ import { pluginList, applyPluginUpdate, compatReport, importOfficialPlugins, get
 import { discoverGitHub } from "./discover.js";
 import { json, errorJson } from "./util.js";
 
-const VERSION = "0.5.0";
+const VERSION = "0.5.1";
 
 // 3.15 前端文本模块 → /admin/assets/<name>.js
 const CLIENT_MODULES = {
@@ -258,6 +258,8 @@ export async function handleAdmin(request, env, url) {
     }
     for (const a of aliases) pushModel({ id: a, kind: "alias" });
     for (const p of providers) {
+      // 只暴露已启用且有可用 Key（含 keyless）的供应商模型，避免 Chatbox 出现不可调用的模型
+      if (p.enabled === false || !getProviderKeys(p, env).length) continue;
       if (Array.isArray(p.models)) {
         for (const m of p.models) {
           if (m === "*") continue;

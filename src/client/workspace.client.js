@@ -881,6 +881,7 @@
       baseUrl: "",
       apiKey: "",
       model: "",
+      tags: "GitHub发现, OpenAI兼容, 免费线索, 免Key",
       group: defGroup,
       newGroup: defGroup === "__new__" ? "free" : "",
     };
@@ -902,7 +903,8 @@
         '<label class="fld">供应商 ID</label><input id="disc-add-id" value="' + MPA.esc(a.id) + '" placeholder="pollinations" autocomplete="off" />' +
         '<label class="fld">Base URL（OpenAI 兼容根地址）</label><input id="disc-add-base" value="' + MPA.esc(a.baseUrl) + '" placeholder="https://text.pollinations.ai/openai" autocomplete="off" />' +
         '<label class="fld">API Key（可选）</label><input id="disc-add-key" type="password" value="' + MPA.esc(a.apiKey) + '" placeholder="留空 = 无需密钥公开端点" autocomplete="off" />' +
-        '<label class="fld">模型名</label><input id="disc-add-model" value="' + MPA.esc(a.model) + '" placeholder="openai-fast / gpt-4o-mini" autocomplete="off" />' +
+        '<label class="fld">模型名（使用上游原名）</label><input id="disc-add-model" value="' + MPA.esc(a.model) + '" placeholder="openai-fast / gpt-4o-mini" autocomplete="off" />' +
+        '<label class="fld">标签（逗号分隔）</label><input id="disc-add-tags" value="' + MPA.esc(a.tags || "") + '" placeholder="GitHub发现, 免费线索, 免Key, OpenAI兼容" autocomplete="off" />' +
         '<label class="fld">加入路由组（追加为兜底候选）</label><select id="disc-add-group">' + opts + "</select>" +
         '<div id="disc-add-newgroup-wrap" style="display:' + (a.group === "__new__" ? "block" : "none") + '">' +
           '<label class="fld">新路由组名称</label><input id="disc-add-newgroup" value="' + MPA.esc(a.newGroup || "") + '" placeholder="free" autocomplete="off" />' +
@@ -925,6 +927,8 @@
     var baseUrl = $("#disc-add-base", box).value.trim();
     var apiKey = $("#disc-add-key", box).value.trim();
     var model = $("#disc-add-model", box).value.trim();
+    var tagsRaw = ($("#disc-add-tags", box) && $("#disc-add-tags", box).value) || "";
+    var tags = tagsRaw.split(/[,，、\n]/).map(function (s) { return s.trim(); }).filter(Boolean);
     var group = $("#disc-add-group", box).value;
     if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,39}$/.test(id)) return fail("供应商 ID 只能包含字母、数字、- 和 _（1–40 位）");
     if (!/^https?:\/\/\S+$/i.test(baseUrl)) return fail("Base URL 需以 http:// 或 https:// 开头");
@@ -940,7 +944,7 @@
       cfg = cfg || MPA.state.cfg;
       if (!Array.isArray(cfg.providers)) cfg.providers = [];
       if (cfg.providers.some(function (p) { return p.id === id; })) throw new Error("供应商 ID 已存在：" + id);
-      var provider = { id: id, protocol: "openai", baseUrl: baseUrl, models: [model], keys: apiKey ? [apiKey] : [], keyStrategy: "order", enabled: true };
+      var provider = { id: id, protocol: "openai", baseUrl: baseUrl, models: [model], keys: apiKey ? [apiKey] : [], keyStrategy: "order", enabled: true, tags: tags };
       if (!apiKey) provider.keyless = true;
       cfg.providers.push(provider);
       cfg.routes = cfg.routes || {};

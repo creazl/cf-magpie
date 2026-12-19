@@ -58,13 +58,13 @@
   STRATEGIES.forEach(function (s) { STRATEGY_LABEL[s[0]] = s[1]; });
   var PROV_COLORS = ["#4f46e5", "#0ea5e9", "#189a58", "#e11d74", "#f59e0b", "#8b5cf6", "#0f766e", "#dc2626"];
   var PRESETS = [
-    { id: "openai", label: "OpenAI", protocol: "openai", models: "*" },
-    { id: "anthropic", label: "Anthropic", protocol: "anthropic", models: "*" },
-    { id: "google", label: "Google Gemini", protocol: "gemini", models: "*" },
-    { id: "deepseek", label: "DeepSeek", protocol: "openai", models: "*" },
-    { id: "openrouter", label: "OpenRouter", protocol: "openai", models: "*" },
-    { id: "groq", label: "Groq", protocol: "openai", models: "*" },
-    { id: "workers-ai", label: "Cloudflare Workers AI", protocol: "workers-ai", models: "*" }
+    { id: "openai", label: "OpenAI", protocol: "openai", models: "*", tags: ["需Key", "海外", "OpenAI兼容"] },
+    { id: "anthropic", label: "Anthropic", protocol: "anthropic", models: "*", tags: ["需Key", "海外", "Anthropic"] },
+    { id: "google", label: "Google Gemini", protocol: "gemini", models: "*", tags: ["需Key", "海外", "Gemini"] },
+    { id: "deepseek", label: "DeepSeek", protocol: "openai", models: "*", tags: ["需Key", "国内", "OpenAI兼容"] },
+    { id: "openrouter", label: "OpenRouter", protocol: "openai", models: "*", tags: ["需Key", "海外", "OpenAI兼容", "聚合"] },
+    { id: "groq", label: "Groq", protocol: "openai", models: "*", tags: ["需Key", "海外", "OpenAI兼容"] },
+    { id: "workers-ai", label: "Cloudflare Workers AI", protocol: "workers-ai", models: "*", tags: ["免Key", "免费额度", "文本"] }
   ];
 
   var P = { q: "", open: {} };
@@ -117,7 +117,7 @@
     var list = cfg.providers || [];
     var q = P.q.trim().toLowerCase();
     var shown = list.map(function (p, i) { return { p: p, i: i }; }).filter(function (x) {
-      return !q || String(x.p.id).toLowerCase().indexOf(q) >= 0 || String(x.p.protocol).toLowerCase().indexOf(q) >= 0;
+      return !q || String(x.p.id).toLowerCase().indexOf(q) >= 0 || String(x.p.protocol).toLowerCase().indexOf(q) >= 0 || (Array.isArray(x.p.tags) && x.p.tags.some(function (t) { return String(t).toLowerCase().indexOf(q) >= 0; }));
     });
 
     var wrap = $("provider-list");
@@ -153,6 +153,8 @@
       ? (p.models.indexOf("*") >= 0 ? "全部模型" : p.models.length + " 模型")
       : String(p.models || "-");
     var open = !!P.open[i];
+    var tags = Array.isArray(p.tags) ? p.tags : [];
+    var tagsHtml = tags.length ? '<div class="prov-tags">' + tags.map(function (t) { return '<span class="pill">' + esc(t) + "</span>"; }).join("") + "</div>" : "";
     var sub = esc(p.protocol) + " · " +
       esc(STRATEGY_LABEL[p.keyStrategy || "order"] || p.keyStrategy || "按顺序") + " · " +
       esc(modelCount) + ((p.keys || []).length ? " · " + p.keys.length + " Key" : "") + (p.keyless === true && !(p.keys || []).length ? " · 无需 Key" : "");
@@ -160,7 +162,7 @@
     return "" +
       '<div class="list-row" data-i="' + i + '">' +
         '<div class="logo-disc" style="background:' + provColor(p.id) + '">' + esc(String(p.id || "?").slice(0, 2).toUpperCase()) + "</div>" +
-        '<div class="grow"><b>' + esc(p.id) + "</b><small>" + sub + "</small></div>" +
+        '<div class="grow"><b>' + esc(p.id) + "</b><small>" + sub + "</small>" + tagsHtml + "</div>" +
         (p.enabled === false ? pill("", "已停用") : pill("green", "启用")) +
         '<label class="switch"><input type="checkbox" class="p-enabled" ' + (p.enabled !== false ? "checked" : "") + ' /><i></i></label>' +
         '<svg class="chev" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3.5 10.5 8 6 12.5"/></svg>' +
@@ -184,6 +186,8 @@
         '<label class="fld">API Key 池（每行一把；workers-ai 可留空使用 CF_API_TOKEN）</label>' +
         '<textarea class="p-keys" style="min-height:64px">' + esc(keys) + "</textarea>" +
         '<label class="plugin-check"><input type="checkbox" class="p-keyless" ' + (p.keyless === true ? "checked" : "") + ' /> 无需 API Key（公开端点，如 Pollinations）</label>' +
+        '<label class="fld">标签（逗号分隔，用于后台检索与区分能力）</label>' +
+        '<input class="p-tags" value="' + esc(tags.join(", ")) + '" placeholder="免费额度, 需Key, 国内直连, OpenAI兼容, 文本, 推理" />' +
         '<div class="form-actions"><button class="btn danger sm btn-del-provider">删除供应商</button></div>' +
       "</div>";
   }
@@ -229,7 +233,8 @@
     }
     cfg.providers.push({
       id: pr.id, protocol: pr.protocol, baseUrl: "", apiKeyEnv: "",
-      models: pr.models, keys: [], keyStrategy: "order", enabled: true
+      models: pr.models, keys: [], keyStrategy: "order", enabled: true,
+      tags: (pr.tags || []).slice()
     });
     $("preset-panel").hidden = true;
     try {
@@ -268,14 +273,16 @@
         apiKeyEnv: body.querySelector(".p-envkey").value.trim(),
         models: modelsRaw === "*" ? "*" : modelsRaw.split(",").map(function (s) { return s.trim(); }).filter(Boolean),
         keys: keys,
-        keyless: !!body.querySelector(".p-keyless").checked
+        keyless: !!body.querySelector(".p-keyless").checked,
+        tags: (body.querySelector(".p-tags") ? body.querySelector(".p-tags").value : "").split(/[,，、\n]/).map(function (s) { return s.trim(); }).filter(Boolean)
       };
       Object.keys(old).forEach(function (k) {
-        if (["id", "protocol", "keyStrategy", "enabled", "baseUrl", "apiKeyEnv", "models", "keys", "keyless"].indexOf(k) < 0) row[k] = old[k];
+        if (["id", "protocol", "keyStrategy", "enabled", "baseUrl", "apiKeyEnv", "models", "keys", "keyless", "tags"].indexOf(k) < 0) row[k] = old[k];
       });
       if (!row.baseUrl) delete row.baseUrl;
       if (!row.apiKeyEnv) delete row.apiKeyEnv;
       if (!row.keyless) delete row.keyless;
+      if (!row.tags.length) delete row.tags;
       return row;
     });
     var kept = list.filter(function (_, i) { return !renderedIdx[i]; });
