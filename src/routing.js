@@ -20,6 +20,9 @@ export function getProviderKeys(provider, env) {
   if (!keys.length && provider.apiKeyEnv && env[provider.apiKeyEnv]) {
     keys.push({ value: env[provider.apiKeyEnv], index: 0 });
   }
+  if (!keys.length && provider.keyless === true) {
+    keys.push({ value: "", index: 0 });
+  }
   if (!keys.length && provider.protocol === "workers-ai" && env.CF_API_TOKEN) {
     keys.push({ value: env.CF_API_TOKEN, index: 0 });
   }

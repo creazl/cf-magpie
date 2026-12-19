@@ -155,7 +155,7 @@
     var open = !!P.open[i];
     var sub = esc(p.protocol) + " · " +
       esc(STRATEGY_LABEL[p.keyStrategy || "order"] || p.keyStrategy || "按顺序") + " · " +
-      esc(modelCount) + ((p.keys || []).length ? " · " + p.keys.length + " Key" : "");
+      esc(modelCount) + ((p.keys || []).length ? " · " + p.keys.length + " Key" : "") + (p.keyless === true && !(p.keys || []).length ? " · 无需 Key" : "");
 
     return "" +
       '<div class="list-row" data-i="' + i + '">' +
@@ -183,6 +183,7 @@
         '<input class="p-models" value="' + esc(Array.isArray(p.models) ? p.models.join(", ") : (p.models || "")) + '" />' +
         '<label class="fld">API Key 池（每行一把；workers-ai 可留空使用 CF_API_TOKEN）</label>' +
         '<textarea class="p-keys" style="min-height:64px">' + esc(keys) + "</textarea>" +
+        '<label class="plugin-check"><input type="checkbox" class="p-keyless" ' + (p.keyless === true ? "checked" : "") + ' /> 无需 API Key（公开端点，如 Pollinations）</label>' +
         '<div class="form-actions"><button class="btn danger sm btn-del-provider">删除供应商</button></div>' +
       "</div>";
   }
@@ -266,13 +267,15 @@
         baseUrl: body.querySelector(".p-base").value.trim(),
         apiKeyEnv: body.querySelector(".p-envkey").value.trim(),
         models: modelsRaw === "*" ? "*" : modelsRaw.split(",").map(function (s) { return s.trim(); }).filter(Boolean),
-        keys: keys
+        keys: keys,
+        keyless: !!body.querySelector(".p-keyless").checked
       };
       Object.keys(old).forEach(function (k) {
-        if (["id", "protocol", "keyStrategy", "enabled", "baseUrl", "apiKeyEnv", "models", "keys"].indexOf(k) < 0) row[k] = old[k];
+        if (["id", "protocol", "keyStrategy", "enabled", "baseUrl", "apiKeyEnv", "models", "keys", "keyless"].indexOf(k) < 0) row[k] = old[k];
       });
       if (!row.baseUrl) delete row.baseUrl;
       if (!row.apiKeyEnv) delete row.apiKeyEnv;
+      if (!row.keyless) delete row.keyless;
       return row;
     });
     var kept = list.filter(function (_, i) { return !renderedIdx[i]; });

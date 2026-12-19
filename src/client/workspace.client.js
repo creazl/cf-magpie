@@ -586,6 +586,7 @@
     showImport: false,
     importText: "",
     discover: { preset: "free-api", q: "", presets: [], loading: false, data: null, error: "" },
+    add: null,
   };
 
   function loadPlugins() {
@@ -823,6 +824,7 @@
         '<div class="discover-meta">' + meta + "</div>" +
         (topics ? '<div class="discover-topics">' + topics + "</div>" : "") +
         '<div class="discover-actions">' +
+          (r.category === "api" ? '<button class="btn primary sm disc-add" data-repo-url="' + MPA.esc(r.url) + '">添加供应商</button>' : "") +
           '<a class="btn ghost sm" href="' + MPA.esc(r.url) + '" target="_blank" rel="noopener noreferrer">打开仓库</a>' +
           (r.homepage ? '<a class="btn ghost sm" href="' + MPA.esc(r.homepage) + '" target="_blank" rel="noopener noreferrer">主页</a>' : "") +
           '<button class="btn ghost sm disc-copy" data-copy-url="' + MPA.esc(r.url) + '">复制链接</button>' +
@@ -865,6 +867,118 @@
     "</div>";
   }
 
+  function providerSlug(repo) {
+    var base = String((repo && repo.name) || "github-api").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 28);
+    return base || "github-api";
+  }
+
+  function openAddProvider(repo) {
+    var groups = Object.keys((MPA.state.cfg && MPA.state.cfg.routes && MPA.state.cfg.routes.groups) || {});
+    var defGroup = groups.indexOf("free") >= 0 ? "free" : (groups[0] || "__new__");
+    plg.add = {
+      repo: repo,
+      id: providerSlug(repo),
+      baseUrl: "",
+      apiKey: "",
+      model: "",
+      group: defGroup,
+      newGroup: defGroup === "__new__" ? "free" : "",
+    };
+    renderPlugins();
+  }
+
+  function renderAddProviderModal() {
+    var a = plg.add;
+    if (!a) return "";
+    var groups = Object.keys((MPA.state.cfg && MPA.state.cfg.routes && MPA.state.cfg.routes.groups) || {});
+    if (!groups.length) groups = ["free"];
+    var opts = groups.map(function (g) {
+      return '<option value="' + MPA.esc(g) + '"' + (a.group === g ? " selected" : "") + ">" + MPA.esc(g) + "</option>";
+    }).join("") + '<option value="__new__"' + (a.group === "__new__" ? " selected" : "") + ">＋ 新建路由组</option>";
+    return '<div class="overlay show" id="disc-add-overlay">' +
+      '<div class="disc-add-box">' +
+        '<div class="panel-head"><h2>添加供应商</h2><span class="sub">来源：' + MPA.esc(a.repo.fullName || "") + "</span></div>" +
+        '<p class="disc-add-note">GitHub 仓库只是来源索引，请填写实际可用的 OpenAI 兼容接口地址、模型名和密钥；留空 API Key 表示无需密钥的公开端点。</p>' +
+        '<label class="fld">供应商 ID</label><input id="disc-add-id" value="' + MPA.esc(a.id) + '" placeholder="pollinations" autocomplete="off" />' +
+        '<label class="fld">Base URL（OpenAI 兼容根地址）</label><input id="disc-add-base" value="' + MPA.esc(a.baseUrl) + '" placeholder="https://text.pollinations.ai/openai" autocomplete="off" />' +
+        '<label class="fld">API Key（可选）</label><input id="disc-add-key" type="password" value="' + MPA.esc(a.apiKey) + '" placeholder="留空 = 无需密钥公开端点" autocomplete="off" />' +
+        '<label class="fld">模型名</label><input id="disc-add-model" value="' + MPA.esc(a.model) + '" placeholder="openai-fast / gpt-4o-mini" autocomplete="off" />' +
+        '<label class="fld">加入路由组（追加为兜底候选）</label><select id="disc-add-group">' + opts + "</select>" +
+        '<div id="disc-add-newgroup-wrap" style="display:' + (a.group === "__new__" ? "block" : "none") + '">' +
+          '<label class="fld">新路由组名称</label><input id="disc-add-newgroup" value="' + MPA.esc(a.newGroup || "") + '" placeholder="free" autocomplete="off" />' +
+        "</div>" +
+        '<p class="login-err" id="disc-add-err" style="display:none"></p>' +
+        '<div class="form-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">' +
+          '<button class="btn ghost sm" id="disc-add-cancel" type="button">取消</button>' +
+          '<button class="btn primary sm" id="disc-add-save" type="button">保存并加入路由</button>' +
+        "</div>" +
+      "</div>" +
+    "</div>";
+  }
+
+  function saveDiscoveredProvider() {
+    var box = $("#disc-add-overlay");
+    if (!box) return;
+    var err = $("#disc-add-err", box);
+    var fail = function (msg) { if (err) { err.textContent = msg; err.style.display = "block"; } };
+    var id = $("#disc-add-id", box).value.trim();
+    var baseUrl = $("#disc-add-base", box).value.trim();
+    var apiKey = $("#disc-add-key", box).value.trim();
+    var model = $("#disc-add-model", box).value.trim();
+    var group = $("#disc-add-group", box).value;
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,39}$/.test(id)) return fail("供应商 ID 只能包含字母、数字、- 和 _（1–40 位）");
+    if (!/^https?:\/\/\S+$/i.test(baseUrl)) return fail("Base URL 需以 http:// 或 https:// 开头");
+    if (!model) return fail("请填写模型名");
+    if (group === "__new__") {
+      group = $("#disc-add-newgroup", box).value.trim();
+      if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,39}$/.test(group)) return fail("路由组名只能包含字母、数字、- 和 _（1–40 位）");
+    }
+    var btn = $("#disc-add-save", box);
+    btn.disabled = true;
+    btn.textContent = "保存中…";
+    MPA.refreshConfig().then(function (cfg) {
+      cfg = cfg || MPA.state.cfg;
+      if (!Array.isArray(cfg.providers)) cfg.providers = [];
+      if (cfg.providers.some(function (p) { return p.id === id; })) throw new Error("供应商 ID 已存在：" + id);
+      var provider = { id: id, protocol: "openai", baseUrl: baseUrl, models: [model], keys: apiKey ? [apiKey] : [], keyStrategy: "order", enabled: true };
+      if (!apiKey) provider.keyless = true;
+      cfg.providers.push(provider);
+      cfg.routes = cfg.routes || {};
+      cfg.routes.groups = cfg.routes.groups && typeof cfg.routes.groups === "object" ? cfg.routes.groups : {};
+      var target = id + "/" + model;
+      var g = cfg.routes.groups[group];
+      if (g === undefined) {
+        cfg.routes.groups[group] = [target];
+      } else if (Array.isArray(g)) {
+        if (g.indexOf(target) < 0) g.push(target);
+      } else if (g && typeof g === "object") {
+        if (g.mode === "smart") {
+          g.categories = g.categories || {};
+          if (!Array.isArray(g.categories.default)) g.categories.default = [];
+          if (g.categories.default.indexOf(target) < 0) g.categories.default.push(target);
+        } else {
+          g.targets = Array.isArray(g.targets) ? g.targets : [];
+          var exists = g.targets.some(function (t) { return (typeof t === "string" ? t : t && t.target) === target; });
+          if (!exists) {
+            var hasObj = g.targets.some(function (t) { return t && typeof t === "object"; });
+            g.targets.push(hasObj ? { target: target, weight: 1 } : target);
+          }
+        }
+      } else {
+        throw new Error("路由组格式无效");
+      }
+      return MPA.saveConfig(cfg).then(function () { return group; });
+    }).then(function (group) {
+      plg.add = null;
+      MPA.toast("已添加供应商 " + id + "，并加入路由组 " + group);
+      return loadPlugins();
+    }).catch(function (e) {
+      btn.disabled = false;
+      btn.textContent = "保存并加入路由";
+      fail((e && e.message) || "保存失败");
+    });
+  }
+
   function renderPlugins() {
     var el = byId("view-plugins");
     if (!el) return;
@@ -889,7 +1003,8 @@
         '<div class="form-actions" style="display:flex;gap:8px;margin-top:12px">' +
           '<button class="btn primary" id="mw-save">保存规则</button>' +
         "</div>" +
-      "</div>";
+      "</div>" +
+      renderAddProviderModal();
 
     $("#mw-save", el).addEventListener("click", saveMiddleware);
     $("#plg-refresh", el).addEventListener("click", function () { loadPlugins().then(function () { MPA.toast("已刷新"); }); });
@@ -939,6 +1054,26 @@
       Array.prototype.forEach.call(disc.querySelectorAll(".disc-copy"), function (btn) {
         btn.addEventListener("click", function () { MPA.copyText(btn.getAttribute("data-copy-url") || "", "仓库链接"); });
       });
+      Array.prototype.forEach.call(disc.querySelectorAll(".disc-add"), function (btn) {
+        btn.addEventListener("click", function () {
+          var url = btn.getAttribute("data-repo-url") || "";
+          var repo = ((plg.discover.data && plg.discover.data.results) || []).filter(function (r) { return r.url === url; })[0];
+          if (repo) openAddProvider(repo);
+        });
+      });
+    }
+
+    var addBox = $("#disc-add-overlay", el);
+    if (addBox) {
+      var closeAdd = function () { plg.add = null; renderPlugins(); };
+      $("#disc-add-cancel", addBox).addEventListener("click", closeAdd);
+      addBox.addEventListener("click", function (ev) { if (ev.target === addBox) closeAdd(); });
+      var groupSel = $("#disc-add-group", addBox);
+      groupSel.addEventListener("change", function () {
+        var wrap = $("#disc-add-newgroup-wrap", addBox);
+        if (wrap) wrap.style.display = groupSel.value === "__new__" ? "block" : "none";
+      });
+      $("#disc-add-save", addBox).addEventListener("click", saveDiscoveredProvider);
     }
   }
 

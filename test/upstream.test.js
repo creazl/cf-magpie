@@ -49,3 +49,12 @@ test("buildUpstream：workers-ai 使用归一化 payload，openai 保持原样",
   const o = buildUpstream({ id: "openai", protocol: "openai", baseUrl: "https://example.com/v1" }, "gpt-4o-mini", body, false, cfg, "sk-test");
   assert.deepEqual(o.payload.messages[0].content, [{ type: "text", text: "hi" }]);
 });
+
+test("buildUpstream：keyless openai 供应商不发送 Authorization 头", () => {
+  const cfg = { accountId: "acc", gatewayId: "magpie" };
+  const body = { model: "free", stream: false, messages: [{ role: "user", content: "hi" }] };
+  const r = buildUpstream({ id: "pollinations", protocol: "openai", baseUrl: "https://text.pollinations.ai/openai" }, "openai-fast", body, false, cfg, "");
+  assert.equal(r.headers.authorization, undefined);
+  assert.equal(r.headers["content-type"], "application/json");
+  assert.equal(r.url, "https://text.pollinations.ai/openai/chat/completions");
+});

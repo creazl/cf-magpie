@@ -1,10 +1,10 @@
-# cf-magpie (v0.4.1)
+# cf-magpie (v0.5.0)
 
 用 Cloudflare Worker 复刻 Magpie 的「云端 AI 网关」：一个地址同时提供 OpenAI Chat、OpenAI Responses、Anthropic Messages、Google Gemini 四种聊天协议、OpenAI 多模态端点与 Ollama 兼容端点；后端可接 Workers AI 或自带 API Key 的多家模型，并带多 Key 池、路由组（回退 / 加权 / 轮询 / 节奏 / 智能）、中间件、密钥分级限额、用量统计与路由追踪。
 
 - Worker 名：`cf-magpie`
 - 部署形态：Cloudflare Workers + KV + D1（可选 Cloudflare AI Gateway）
-- 管理面板：`https://<你的 Worker 域名>/admin`（输入 `ADMIN_KEY` 登录），对齐官方 Magpie 信息架构：左侧导航「使用：Agent / 会话 / 资源库 / Artifacts」「模型：供应商 / 路由 / 路由组 / 网关」「观测：用量（概览 / 请求 / 会话 / 上下文）/ 脱敏」「扩展：插件」「设置：常规 / 额度 / 网络与共享 / 模型 / 隐私 / 可观测性 / 同步与备份 / 关于」。概览含额度卡 + Token / 缓存读取 / 推理 / 调用次数 / 费用 KPI + 趋势 + AGENT/模型排行；请求页支持状态 / 密钥 / Agent / 搜索筛选、KPI、多指标图、模型速度、90 天热力图与 CSV 导出；供应商为紧凑列表行（行内展开编辑）；路由为按天切换的 SVG 实时流向图；路由组为卡片 + 启用开关；网关含运行状态、局域网共享、接入地址、模型清单与密钥管理；脱敏支持规则 CRUD 与在线测试；插件可启停、编辑中间件规则，并内置「GitHub 免费资源发现」插件自动搜索免费 AI API 与跨应用 AI 插件；设置支持额度、上下文窗口、隐私/可观测性策略、配置导出导入与完整配置 JSON；支持深色模式。
+- 管理面板：`https://<你的 Worker 域名>/admin`（输入 `ADMIN_KEY` 登录），对齐官方 Magpie 信息架构：左侧导航「使用：Agent / 会话 / 资源库 / Artifacts」「模型：供应商 / 路由 / 路由组 / 网关」「观测：用量（概览 / 请求 / 会话 / 上下文）/ 脱敏」「扩展：插件」「设置：常规 / 额度 / 网络与共享 / 模型 / 隐私 / 可观测性 / 同步与备份 / 关于」。概览含额度卡 + Token / 缓存读取 / 推理 / 调用次数 / 费用 KPI + 趋势 + AGENT/模型排行；请求页支持状态 / 密钥 / Agent / 搜索筛选、KPI、多指标图、模型速度、90 天热力图与 CSV 导出；供应商为紧凑列表行（行内展开编辑）；路由为按天切换的 SVG 实时流向图；路由组为卡片 + 启用开关；网关含运行状态、局域网共享、接入地址、模型清单与密钥管理；脱敏支持规则 CRUD 与在线测试；插件可启停、编辑中间件规则，并内置「GitHub 免费资源发现」插件自动搜索免费 AI API 与跨应用 AI 插件，可在发现卡片把 OpenAI 兼容 API 添加为供应商并一键加入路由组（支持 keyless 公开端点）；设置支持额度、上下文窗口、隐私/可观测性策略、配置导出导入与完整配置 JSON；支持深色模式。
 - 绑定：KV `KV`（配置，key = `config`）、D1 `DB`（`usage` / `route_events` / `counters`）
 - 本地密钥文件：`.gateway_key`、`.admin_key`、`.dev.vars` 均已加入 `.gitignore`，请勿提交真实密钥
 
@@ -71,7 +71,7 @@
 ## 开发与部署
 
 ```bash
-# 单测（协议转换 / 流式解析 / 路由 / 插件兼容 / GitHub 发现，共 34 项）
+# 单测（协议转换 / 流式解析 / 路由 / 插件兼容 / GitHub 发现，共 36 项）
 node --test
 
 # 1) 创建资源并替换 wrangler.toml 里的占位符（account_id / KV id / D1 database_id）

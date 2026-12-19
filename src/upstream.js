@@ -91,10 +91,12 @@ export function buildUpstream(provider, model, body, stream, cfg, keyValue) {
   const url = `${base || `https://gateway.ai.cloudflare.com/v1/${cfg.accountId}/${cfg.gatewayId}/${provider.id}`}/chat/completions`;
   const payload = { ...clean, model, stream };
   if (stream && provider.streamUsage !== false) payload.stream_options = { include_usage: true };
-  return { url, headers: { authorization: `Bearer ${keyValue}`, "content-type": "application/json", ...extraHeaders }, payload };
+  const headers = { "content-type": "application/json", ...extraHeaders };
+  if (keyValue) headers.authorization = `Bearer ${keyValue}`;
+  return { url, headers, payload };
 }
 
-const KEY_FAILURE = new Set([401, 403, 408, 429, 500, 502, 503, 504, 529]);
+const KEY_FAILURE = new Set([401, 402, 403, 408, 429, 500, 502, 503, 504, 529]);
 const MODEL_FAILURE_RE = /no such model|model.*(not|doesn'?t|does not).*(exist|found|available|support)|unknown model|not found|invalid model/i;
 
 function isModelFailure(status, text) {

@@ -156,3 +156,12 @@ test("费用计算与日期", () => {
   assert.equal(computeCost(cfg, "workers-ai", "x", { prompt_tokens: 1000, completion_tokens: 1000 }), 0);
   assert.match(todayUTC(), /^\d{4}-\d{2}-\d{2}$/);
 });
+test("getProviderKeys：keyless 供应商无需密钥即可就绪，有 Key 时优先使用 Key", () => {
+  const env = {};
+  const keyless = { protocol: "openai", keyless: true, keys: [] };
+  assert.equal(isProviderReady(keyless, env), true);
+  assert.equal(getProviderKeys(keyless, env)[0].value, "");
+  const withKey = { protocol: "openai", keyless: true, keys: ["sk-real"] };
+  assert.equal(getProviderKeys(withKey, env)[0].value, "sk-real");
+  assert.equal(isProviderReady({ protocol: "openai", keyless: true, enabled: false }, env), false);
+});
