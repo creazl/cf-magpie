@@ -86,6 +86,8 @@ npx wrangler deploy
 
 本地端到端验证脚本：`node scripts/verify-admin.mjs <BASE_URL> <ADMIN_KEY>`、`node scripts/verify-responsive.mjs <BASE_URL> <ADMIN_KEY>`（需要 Playwright 与 Chromium；可用 `CHROME_PATH` 指定浏览器）。
 
+安全约定：`ADMIN_KEY` 只用于登录管理后台，必须与任何网关 API Key（`GATEWAY_KEYS` 或配置里的 `keys[]`）不同；网关 API Key 可在 `/admin` → 网关页新建、编辑、轮换或删除。
+
 Secret：`ADMIN_KEY`、`GATEWAY_KEYS`（引导默认密钥）、`CF_API_TOKEN`（Workers AI 调用）。模型全部走 Workers AI 内置 Key，无需额外第三方 Key；要接 OpenAI/Anthropic 等，在配置里给对应提供商填 `keys` 或设置 `apiKeyEnv` 指向的 secret 即可。
 
 ## 已验证（2026-12-17）
